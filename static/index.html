@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🧺 LaundryOS — Order Management</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --card: #21253a;
+    --accent: #6c63ff;
+    --accent2: #00d4aa;
+    --danger: #ff5c5c;
+    --text: #e8eaf6;
+    --muted: #8b8fa8;
+    --border: #2e3248;
+    --success: #4caf82;
+    --warning: #f5a623;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+
+  header {
+    background: linear-gradient(135deg, #1a1d27, #21253a);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  header h1 { font-size: 1.4rem; font-weight: 700; }
+  header h1 span { color: var(--accent); }
+  .badge { background: var(--accent); color: white; padding: 3px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: 600; }
+
+  .tabs { display: flex; gap: 4px; padding: 20px 32px 0; border-bottom: 1px solid var(--border); }
+  .tab {
+    padding: 10px 20px; border-radius: 8px 8px 0 0; cursor: pointer;
+    font-size: 0.85rem; font-weight: 600; color: var(--muted);
+    border: 1px solid transparent; border-bottom: none;
+    transition: all 0.2s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--surface); color: var(--accent); border-color: var(--border); }
+
+  .content { padding: 28px 32px; max-width: 1100px; margin: 0 auto; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media(max-width:700px) { .grid2 { grid-template-columns: 1fr; } .tabs { flex-wrap: wrap; } }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 22px;
+  }
+  .card h2 { font-size: 1rem; font-weight: 700; margin-bottom: 18px; color: var(--accent2); }
+
+  label { font-size: 0.8rem; color: var(--muted); display: block; margin-bottom: 5px; margin-top: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  input, select {
+    width: 100%; background: var(--card); border: 1px solid var(--border);
+    color: var(--text); padding: 10px 12px; border-radius: 8px; font-size: 0.9rem;
+    outline: none; transition: border 0.2s;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+
+  .btn {
+    padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer;
+    font-weight: 700; font-size: 0.85rem; transition: all 0.2s;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #7c74ff; }
+  .btn-success { background: var(--success); color: white; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-sm { padding: 6px 14px; font-size: 0.78rem; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .garment-row { display: grid; grid-template-columns: 1fr 80px 24px; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .garment-row .remove-btn { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 1.1rem; padding: 0; }
+
+  .alert { padding: 12px 16px; border-radius: 8px; font-size: 0.85rem; margin-top: 14px; }
+  .alert-success { background: #1a3a2a; border: 1px solid var(--success); color: var(--success); }
+  .alert-error { background: #3a1a1a; border: 1px solid var(--danger); color: var(--danger); }
+
+  .order-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px; margin-bottom: 12px;
+    transition: border-color 0.2s;
+  }
+  .order-card:hover { border-color: var(--accent); }
+  .order-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+  .order-id { font-size: 0.75rem; color: var(--muted); font-family: monospace; }
+  .order-name { font-weight: 700; font-size: 1rem; }
+  .order-phone { font-size: 0.8rem; color: var(--muted); }
+
+  .status-badge {
+    padding: 4px 12px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+  }
+  .status-RECEIVED { background: #1a2a3a; color: #64b5f6; border: 1px solid #64b5f6; }
+  .status-PROCESSING { background: #2a2a1a; color: var(--warning); border: 1px solid var(--warning); }
+  .status-READY { background: #1a2a2a; color: var(--accent2); border: 1px solid var(--accent2); }
+  .status-DELIVERED { background: #1a3a2a; color: var(--success); border: 1px solid var(--success); }
+
+  .garment-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .garment-tag { background: var(--surface); border: 1px solid var(--border); padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; }
+
+  .order-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; flex-wrap: wrap; gap: 8px; }
+  .total-amount { font-size: 1.1rem; font-weight: 700; color: var(--accent2); }
+  .delivery-date { font-size: 0.75rem; color: var(--muted); }
+
+  .status-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; text-align: center;
+  }
+  .stat-number { font-size: 2rem; font-weight: 800; color: var(--accent); }
+  .stat-label { font-size: 0.8rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .price-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .price-table th { text-align: left; padding: 8px 12px; color: var(--muted); font-size: 0.75rem; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  .price-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .price-table tr:last-child td { border-bottom: none; }
+
+  .filter-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .filter-row input, .filter-row select { max-width: 180px; }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-state .emoji { font-size: 3rem; margin-bottom: 12px; }
+
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .section-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; color: var(--text); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🧺 <span>LaundryOS</span> — Order Management</h1>
+  <span class="badge">v1.0</span>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('create')">➕ New Order</div>
+  <div class="tab" onclick="switchTab('orders')">📋 Orders</div>
+  <div class="tab" onclick="switchTab('dashboard')">📊 Dashboard</div>
+  <div class="tab" onclick="switchTab('prices')">💰 Prices</div>
+</div>
+
+<!-- CREATE ORDER -->
+<div class="content">
+<div id="tab-create" class="panel active">
+  <div class="grid2">
+    <div class="card">
+      <h2>Create New Order</h2>
+      <label>Customer Name</label>
+      <input id="cname" type="text" placeholder="e.g. Rahul Sharma"/>
+      <label>Phone Number</label>
+      <input id="cphone" type="text" placeholder="e.g. 9876543210"/>
+      <label>Estimated Days</label>
+      <select id="edays">
+        <option value="1">1 Day (Express)</option>
+        <option value="3" selected>3 Days (Standard)</option>
+        <option value="5">5 Days (Economy)</option>
+        <option value="7">7 Days (Bulk)</option>
+      </select>
+
+      <label>Garments</label>
+      <div id="garment-list"></div>
+      <button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="addGarmentRow()">+ Add Garment</button>
+
+      <div style="margin-top:18px; display:flex; gap:10px; align-items:center;">
+        <button class="btn btn-primary" onclick="createOrder()" id="create-btn">Create Order</button>
+        <span id="bill-preview" style="color:var(--accent2); font-weight:700;"></span>
+      </div>
+      <div id="create-result"></div>
+    </div>
+
+    <div class="card">
+      <h2>Price Reference</h2>
+      <table class="price-table" id="price-ref"></table>
+    </div>
+  </div>
+</div>
+
+<!-- ORDERS LIST -->
+<div id="tab-orders" class="panel">
+  <div class="section-title">All Orders</div>
+  <div class="filter-row">
+    <input id="f-name" placeholder="Filter by name" oninput="loadOrders()"/>
+    <input id="f-phone" placeholder="Filter by phone" oninput="loadOrders()"/>
+    <select id="f-status" onchange="loadOrders()">
+      <option value="">All Statuses</option>
+      <option>RECEIVED</option>
+      <option>PROCESSING</option>
+      <option>READY</option>
+      <option>DELIVERED</option>
+    </select>
+    <input id="f-garment" placeholder="Filter by garment" oninput="loadOrders()"/>
+    <button class="btn btn-primary btn-sm" onclick="loadOrders()">🔄 Refresh</button>
+  </div>
+  <div id="orders-container"></div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="tab-dashboard" class="panel">
+  <div class="section-title">Dashboard</div>
+  <div id="dashboard-container"></div>
+</div>
+
+<!-- PRICES -->
+<div id="tab-prices" class="panel">
+  <div class="card" style="max-width:400px">
+    <h2>Garment Price List</h2>
+    <table class="price-table" id="price-full"></table>
+  </div>
+</div>
+</div>
+
+<script>
+const API = '';
+let garmentCount = 0;
+let prices = {};
+
+async function api(path, opts={}) {
+  const r = await fetch(API + path, opts);
+  if (!r.ok) {
+    const e = await r.json().catch(() => ({detail: 'Request failed'}));
+    throw new Error(e.detail || 'Request failed');
+  }
+  return r.json();
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['create','orders','dashboard','prices'][i]===name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if (name==='orders') loadOrders();
+  if (name==='dashboard') loadDashboard();
+  if (name==='prices') loadPrices();
+}
+
+function addGarmentRow(name='', qty=1) {
+  garmentCount++;
+  const id = 'g' + garmentCount;
+  const commonGarments = Object.keys(prices).length
+    ? Object.keys(prices).map(g => `<option value="${g}">${g.charAt(0).toUpperCase()+g.slice(1)} — ₹${prices[g]}</option>`).join('')
+    : '';
+  const row = document.createElement('div');
+  row.className = 'garment-row'; row.id = id;
+  row.innerHTML = `
+    <select onchange="updateBillPreview()">${commonGarments}<option value="custom">Other...</option></select>
+    <input type="number" value="${qty}" min="1" placeholder="Qty" oninput="updateBillPreview()"/>
+    <button class="remove-btn" onclick="document.getElementById('${id}').remove(); updateBillPreview()">✕</button>
+  `;
+  document.getElementById('garment-list').appendChild(row);
+  updateBillPreview();
+}
+
+function getGarments() {
+  return [...document.querySelectorAll('#garment-list .garment-row')].map(row => {
+    const sel = row.querySelector('select').value;
+    const qty = parseInt(row.querySelector('input').value) || 1;
+    return { name: sel === 'custom' ? 'Other' : sel, quantity: qty };
+  }).filter(g => g.name);
+}
+
+function updateBillPreview() {
+  const garments = getGarments();
+  let total = 0;
+  garments.forEach(g => { total += (prices[g.name.toLowerCase()] || 59) * g.quantity; });
+  document.getElementById('bill-preview').textContent = garments.length ? `Est: ₹${total}` : '';
+}
+
+async function createOrder() {
+  const btn = document.getElementById('create-btn');
+  const result = document.getElementById('create-result');
+  const name = document.getElementById('cname').value.trim();
+  const phone = document.getElementById('cphone').value.trim();
+  const garments = getGarments();
+  const days = parseInt(document.getElementById('edays').value);
+  if (!name || !phone || !garments.length) {
+    result.innerHTML = `<div class="alert alert-error">Please fill in all fields and add at least one garment.</div>`;
+    return;
+  }
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Creating...';
+  try {
+    const data = await api('/orders', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ customer_name: name, phone, garments, estimated_days: days })
+    });
+    result.innerHTML = `
+      <div class="alert alert-success">
+        ✅ Order Created!<br>
+        <strong>Order ID:</strong> ${data.order_id}<br>
+        <strong>Total Bill:</strong> ₹${data.total_bill}<br>
+        <strong>Est. Delivery:</strong> ${data.estimated_delivery}
+      </div>`;
+    document.getElementById('cname').value = '';
+    document.getElementById('cphone').value = '';
+    document.getElementById('garment-list').innerHTML = '';
+    document.getElementById('bill-preview').textContent = '';
+    garmentCount = 0;
+    addGarmentRow();
+  } catch(e) {
+    result.innerHTML = `<div class="alert alert-error">❌ ${e.message}</div>`;
+  }
+  btn.disabled = false;
+  btn.textContent = 'Create Order';
+}
+
+async function loadOrders() {
+  const container = document.getElementById('orders-container');
+  const name = document.getElementById('f-name').value;
+  const phone = document.getElementById('f-phone').value;
+  const status = document.getElementById('f-status').value;
+  const garment = document.getElementById('f-garment').value;
+  let url = '/orders?';
+  if (name) url += `name=${encodeURIComponent(name)}&`;
+  if (phone) url += `phone=${encodeURIComponent(phone)}&`;
+  if (status) url += `status=${encodeURIComponent(status)}&`;
+  if (garment) url += `garment=${encodeURIComponent(garment)}&`;
+  try {
+    const data = await api(url);
+    if (!data.orders.length) {
+      container.innerHTML = `<div class="empty-state"><div class="emoji">📭</div><div>No orders found</div></div>`;
+      return;
+    }
+    container.innerHTML = data.orders.map(o => `
+      <div class="order-card" id="card-${o.order_id}">
+        <div class="order-header">
+          <div>
+            <div class="order-name">${o.customer_name}</div>
+            <div class="order-phone">📞 ${o.phone}</div>
+            <div class="order-id">${o.order_id}</div>
+          </div>
+          <span class="status-badge status-${o.status}">${o.status}</span>
+        </div>
+        <div class="garment-list">
+          ${o.garments.map(g => `<span class="garment-tag">${g.name} ×${g.quantity} (₹${g.subtotal})</span>`).join('')}
+        </div>
+        <div class="order-footer">
+          <div>
+            <div class="total-amount">₹${o.total_bill}</div>
+            <div class="delivery-date">📅 Est. delivery: ${o.estimated_delivery}</div>
+          </div>
+          <div class="status-actions">
+            ${['RECEIVED','PROCESSING','READY','DELIVERED'].filter(s=>s!==o.status).map(s =>
+              `<button class="btn btn-sm btn-primary" onclick="updateStatus('${o.order_id}','${s}')">${s}</button>`
+            ).join('')}
+            <button class="btn btn-sm btn-danger" onclick="deleteOrder('${o.order_id}')">🗑</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  } catch(e) {
+    container.innerHTML = `<div class="alert alert-error">Failed to load orders: ${e.message}</div>`;
+  }
+}
+
+async function updateStatus(orderId, status) {
+  try {
+    await api(`/orders/${orderId}/status`, {
+      method: 'PATCH',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ status })
+    });
+    loadOrders();
+  } catch(e) { alert('Failed: ' + e.message); }
+}
+
+async function deleteOrder(orderId) {
+  if (!confirm(`Delete order ${orderId}?`)) return;
+  try {
+    await api(`/orders/${orderId}`, { method: 'DELETE' });
+    loadOrders();
+  } catch(e) { alert('Failed: ' + e.message); }
+}
+
+async function loadDashboard() {
+  const container = document.getElementById('dashboard-container');
+  try {
+    const d = await api('/dashboard');
+    const statusColors = { RECEIVED:'#64b5f6', PROCESSING:'#f5a623', READY:'#00d4aa', DELIVERED:'#4caf82' };
+    container.innerHTML = `
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-number">${d.total_orders}</div><div class="stat-label">Total Orders</div></div>
+        <div class="stat-card"><div class="stat-number" style="color:var(--accent2)">₹${d.total_revenue}</div><div class="stat-label">Total Revenue</div></div>
+        ${Object.entries(d.orders_per_status).map(([s,c]) =>
+          `<div class="stat-card"><div class="stat-number" style="color:${statusColors[s]}">${c}</div><div class="stat-label">${s}</div></div>`
+        ).join('')}
+      </div>
+      ${d.top_garments.length ? `
+        <div class="card" style="max-width:400px">
+          <h2>Top Garments</h2>
+          <table class="price-table">
+            <thead><tr><th>Garment</th><th>Qty Processed</th></tr></thead>
+            <tbody>${d.top_garments.map(g=>`<tr><td style="text-transform:capitalize">${g.garment}</td><td>${g.quantity}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>` : ''}
+    `;
+  } catch(e) {
+    container.innerHTML = `<div class="alert alert-error">Failed to load dashboard</div>`;
+  }
+}
+
+async function loadPrices() {
+  try {
+    const data = await api('/prices');
+    const rows = Object.entries(data.prices).map(([g,p]) =>
+      `<tr><td style="text-transform:capitalize">${g}</td><td style="color:var(--accent2); font-weight:700">₹${p}</td></tr>`
+    ).join('');
+    document.getElementById('price-full').innerHTML = `
+      <thead><tr><th>Garment</th><th>Price/Item</th></tr></thead>
+      <tbody>${rows}</tbody>`;
+  } catch(e) {}
+}
+
+async function init() {
+  try {
+    const data = await api('/prices');
+    prices = data.prices;
+    const rows = Object.entries(prices).map(([g,p]) =>
+      `<tr><td style="text-transform:capitalize">${g}</td><td style="color:var(--accent2)">₹${p}</td></tr>`
+    ).join('');
+    document.getElementById('price-ref').innerHTML = `
+      <thead><tr><th>Garment</th><th>Price</th></tr></thead><tbody>${rows}</tbody>`;
+  } catch(e) {}
+  addGarmentRow();
+}
+
+init();
+</script>
+</body>
+</html>
